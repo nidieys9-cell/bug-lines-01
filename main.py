@@ -18,14 +18,33 @@ ENTRY = (
 )
 
 
+def validate_entry(text: str) -> None:
+    """Enforce the 1-200 character rule with actionable error messages."""
+    assert len(text) >= 1, f"entry is empty (0 chars); need 1-200 characters"
+    assert len(text) <= 200, (
+        f"entry is {len(text)} chars; over the 200-character limit by "
+        f"{len(text) - 200}"
+    )
+    assert text.strip(), "entry must not be blank or whitespace-only"
+
+
 def main() -> None:
-    assert len(ENTRY) >= 1, "entry must be at least 1 character"
-    assert len(ENTRY) <= 200, "entry must be at most 200 characters"
-    assert ENTRY.strip(), "entry must not be blank"
+    validate_entry(ENTRY)
 
     output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
     output_dir.mkdir(parents=True, exist_ok=True)
-    (output_dir / "entry.txt").write_text(ENTRY + "\n", encoding="utf-8")
+    entry_path = output_dir / "entry.txt"
+    payload = ENTRY + "\n"
+    entry_path.write_text(payload, encoding="utf-8")
+
+    # Read back and verify the exact bytes on disk, so a truncated or
+    # mangled write fails loudly here instead of at judging time.
+    written = entry_path.read_bytes()
+    expected = payload.encode("utf-8")
+    assert written == expected, (
+        f"entry.txt mismatch: wrote {len(expected)} bytes, "
+        f"read back {len(written)} bytes"
+    )
 
 
 if __name__ == "__main__":
